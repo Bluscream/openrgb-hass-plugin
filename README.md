@@ -30,9 +30,10 @@ Assistant. It answers [OpenRGB issue #4218](https://gitlab.com/CalcProgrammer1/O
   already shows. One slow light never delays the others.
 - **Live state from Home Assistant**: lights added, removed or renamed in Home Assistant appear, disappear or
   change in OpenRGB, and changes made in Home Assistant show up in OpenRGB (optional).
-- **No feedback loops**: lights that Home Assistant's OpenRGB integration created from OpenRGB devices are
-  recognised through the entity registry and never brought back into OpenRGB.
-- Light groups are hidden by default (they repeat their member lights). Any light can be left out in the tab.
+- **You choose which lights appear.** Every light has a checkbox in the tab, e.g. to hide lights OpenRGB already
+  controls directly. Two kinds start hidden but can be shown: light groups (they repeat their member lights) and
+  lights that Home Assistant's OpenRGB integration created from OpenRGB devices (recognised through the entity
+  registry; showing them would send their colours back to OpenRGB in a loop).
 
 ## Requirements
 

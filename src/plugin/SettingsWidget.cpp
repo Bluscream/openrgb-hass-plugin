@@ -14,6 +14,7 @@
 #include <QSpinBox>
 #include <QTableWidget>
 #include <QVBoxLayout>
+#include <algorithm>
 
 namespace hass
 {
@@ -68,7 +69,6 @@ void SettingsWidget::buildUi()
     interval_->setToolTip(tr("Minimum time between two commands to the same light. Zigbee and cloud lights "
                              "need about 500-1000 ms; Wi-Fi/ESPHome lights cope with 100 ms."));
 
-    skipGroups_ = new QCheckBox(tr("Hide light groups (they repeat their member lights)"), this);
     sync_       = new QCheckBox(tr("Show changes made in Home Assistant in OpenRGB"), this);
     blackOff_   = new QCheckBox(tr("Black turns the light off (otherwise: dimmest setting)"), this);
 
@@ -82,7 +82,6 @@ void SettingsWidget::buildUi()
     form->addRow(tr("Server URL"), url_);
     form->addRow(tr("Access token"), token_);
     form->addRow(tr("Command interval"), interval_);
-    form->addRow(QString(), skipGroups_);
     form->addRow(QString(), sync_);
     form->addRow(QString(), blackOff_);
 
@@ -104,8 +103,13 @@ void SettingsWidget::buildUi()
     lights_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     connect(lights_, &QTableWidget::cellChanged, this, &SettingsWidget::onLightToggled);
 
+    auto* lightsHint = new QLabel(tr("Untick a light to hide it from OpenRGB, e.g. lights OpenRGB already controls "
+                                     "directly. Groups and lights that come from OpenRGB start hidden."), this);
+    lightsHint->setWordWrap(true);
+
     auto* lightsBox = new QGroupBox(tr("Lights"), this);
     auto* lightsLayout = new QVBoxLayout(lightsBox);
+    lightsLayout->addWidget(lightsHint);
     lightsLayout->addWidget(lights_);
 
     auto* layout = new QVBoxLayout(this);
@@ -119,7 +123,6 @@ void SettingsWidget::loadFromSettings()
     url_->setText(s.serverUrl);
     token_->setText(s.accessToken);
     interval_->setValue(s.minIntervalMs);
-    skipGroups_->setChecked(s.skipGroups);
     sync_->setChecked(s.syncFromHass);
     blackOff_->setChecked(s.blackTurnsOff);
 }
@@ -130,7 +133,6 @@ void SettingsWidget::applyToPlugin()
     s.serverUrl     = url_->text().trimmed();
     s.accessToken   = token_->text().trimmed();
     s.minIntervalMs = interval_->value();
-    s.skipGroups    = skipGroups_->isChecked();
     s.syncFromHass  = sync_->isChecked();
     s.blackTurnsOff = blackOff_->isChecked();
     plugin_->applySettings(s);
@@ -146,13 +148,15 @@ void SettingsWidget::refreshLights()
     for(int row = 0; row < lights.size(); row++)
     {
         const LightInfo& light   = lights.at(row);
-        const bool       hidden  = (settings.skipGroups && light.isGroup) || light.isOpenRgbLoop();
-
         auto* enabled = new QTableWidgetItem;
-        enabled->setFlags(hidden ? Qt::ItemIsUserCheckable : Qt::ItemIsUserCheckable | Qt::ItemIsEnabled);
-        enabled->setCheckState(settings.excludedEntities.contains(light.entityId) || hidden ? Qt::Unchecked
-                                                                                          : Qt::Checked);
+        enabled->setFlags(Qt::ItemIsUserCheckable | Qt::ItemIsEnabled);
+        enabled->setCheckState(settings.isShown(light) ? Qt::Checked : Qt::Unchecked);
         enabled->setData(Qt::UserRole, light.entityId);
+        if(light.isOpenRgbLoop())
+        {
+            enabled->setToolTip(tr("Created by Home Assistant's OpenRGB integration from an OpenRGB device. "
+                                   "Showing it here sends its colours back to OpenRGB in a loop."));
+        }
 
         const QString state = !light.available ? tr("unavailable") : light.isOn ? tr("on") : tr("off");
 
@@ -183,15 +187,15 @@ void SettingsWidget::onLightToggled(int row, int column)
     const QTableWidgetItem* item = lights_->item(row, ColEnabled);
     const QString entityId       = item->data(Qt::UserRole).toString();
 
+    const QList<LightInfo> lights = plugin_->knownLights();
+    const auto light = std::find_if(lights.begin(), lights.end(),
+                                    [&](const LightInfo& l) { return l.entityId == entityId; });
+    if(light == lights.end())
+    {
+        return;
+    }
     Settings s = plugin_->settings();
-    if(item->checkState() == Qt::Checked)
-    {
-        s.excludedEntities.remove(entityId);
-    }
-    else
-    {
-        s.excludedEntities.insert(entityId);
-    }
+    s.setShown(*light, item->checkState() == Qt::Checked);
     // Deferred: applySettings() rebuilds this table, which must not happen inside cellChanged.
     QMetaObject::invokeMethod(plugin_, [plugin = plugin_, s] { plugin->applySettings(s); }, Qt::QueuedConnection);
 }

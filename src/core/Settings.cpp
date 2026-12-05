@@ -7,24 +7,67 @@
 namespace hass
 {
 
+namespace
+{
+QJsonArray sortedArray(const QSet<QString>& set)
+{
+    QStringList sorted(set.begin(), set.end());
+    sorted.sort();
+    return QJsonArray::fromStringList(sorted);
+}
+
+QSet<QString> stringSet(const QJsonValue& value)
+{
+    QSet<QString> set;
+    for(const QJsonValue& v : value.toArray())
+    {
+        if(v.isString() && !v.toString().isEmpty())
+        {
+            set.insert(v.toString());
+        }
+    }
+    return set;
+}
+}
+
+bool Settings::hiddenByDefault(const LightInfo& light)
+{
+    return light.isGroup || light.isOpenRgbLoop();
+}
+
+bool Settings::isShown(const LightInfo& light) const
+{
+    if(excludedEntities.contains(light.entityId))
+    {
+        return false;
+    }
+    return !hiddenByDefault(light) || includedEntities.contains(light.entityId);
+}
+
+void Settings::setShown(const LightInfo& light, bool shown)
+{
+    excludedEntities.remove(light.entityId);
+    includedEntities.remove(light.entityId);
+    if(shown && hiddenByDefault(light))
+    {
+        includedEntities.insert(light.entityId);
+    }
+    else if(!shown && !hiddenByDefault(light))
+    {
+        excludedEntities.insert(light.entityId);
+    }
+}
+
 QJsonObject Settings::toJson() const
 {
-    QJsonArray excluded;
-    QStringList sorted(excludedEntities.begin(), excludedEntities.end());
-    sorted.sort();
-    for(const QString& id : sorted)
-    {
-        excluded.append(id);
-    }
-
     return QJsonObject{
         {QStringLiteral("server_url"),     serverUrl},
         {QStringLiteral("access_token"),   accessToken},
         {QStringLiteral("min_interval_ms"), minIntervalMs},
-        {QStringLiteral("skip_groups"),    skipGroups},
         {QStringLiteral("sync_from_hass"), syncFromHass},
         {QStringLiteral("black_turns_off"), blackTurnsOff},
-        {QStringLiteral("excluded"),       excluded},
+        {QStringLiteral("excluded"),       sortedArray(excludedEntities)},
+        {QStringLiteral("included"),       sortedArray(includedEntities)},
     };
 }
 
@@ -35,17 +78,10 @@ Settings Settings::fromJson(const QJsonObject& json)
     s.accessToken   = json.value(QStringLiteral("access_token")).toString().trimmed();
     s.minIntervalMs = std::clamp(json.value(QStringLiteral("min_interval_ms")).toInt(s.minIntervalMs),
                                  kMinIntervalFloorMs, kMinIntervalCeilingMs);
-    s.skipGroups    = json.value(QStringLiteral("skip_groups")).toBool(s.skipGroups);
-    s.syncFromHass  = json.value(QStringLiteral("sync_from_hass")).toBool(s.syncFromHass);
-    s.blackTurnsOff = json.value(QStringLiteral("black_turns_off")).toBool(s.blackTurnsOff);
-
-    for(const QJsonValue& v : json.value(QStringLiteral("excluded")).toArray())
-    {
-        if(v.isString() && !v.toString().isEmpty())
-        {
-            s.excludedEntities.insert(v.toString());
-        }
-    }
+    s.syncFromHass     = json.value(QStringLiteral("sync_from_hass")).toBool(s.syncFromHass);
+    s.blackTurnsOff    = json.value(QStringLiteral("black_turns_off")).toBool(s.blackTurnsOff);
+    s.excludedEntities = stringSet(json.value(QStringLiteral("excluded")));
+    s.includedEntities = stringSet(json.value(QStringLiteral("included")));
     return s;
 }
 

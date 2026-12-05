@@ -34,7 +34,6 @@ private:
     QLineEdit*    url_          = nullptr;
     QLineEdit*    token_        = nullptr;
     QSpinBox*     interval_     = nullptr;
-    QCheckBox*    skipGroups_   = nullptr;
     QCheckBox*    sync_         = nullptr;
     QCheckBox*    blackOff_     = nullptr;
     QLabel*       status_       = nullptr;

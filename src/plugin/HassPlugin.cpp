@@ -189,8 +189,7 @@ QList<LightInfo> HassPlugin::knownLights() const
 
 bool HassPlugin::wanted(const LightInfo& light) const
 {
-    return !light.isOpenRgbLoop() && !settings_.excludedEntities.contains(light.entityId)
-        && !(settings_.skipGroups && light.isGroup);
+    return settings_.isShown(light);
 }
 
 MappingOptions HassPlugin::mappingOptions() const
