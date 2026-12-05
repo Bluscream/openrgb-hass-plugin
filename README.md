@@ -1,5 +1,16 @@
 # OpenRGB Home Assistant Plugin
 
+> [!WARNING]
+> **Deprecated and archived.** This C++ version is no longer maintained. Use the Rust rewrite
+> **[openrgb-hass-plugin-rs](https://github.com/Bluscream/openrgb-hass-plugin-rs)**
+> ([releases](https://github.com/Bluscream/openrgb-hass-plugin-rs/releases)) instead. It reads the same
+> `HassPlugin` settings, so your server URL, token and light choices carry over. Remove this plugin's
+> `OpenRGBHassPlugin.dll` and `Qt6WebSockets.dll` from the plugins folder before installing it; running both
+> creates every light twice.
+>
+> The last C++ builds stay available: [v0.1.0](https://github.com/Bluscream/openrgb-hass-plugin/releases/tag/v0.1.0)
+> and [cpp-v0.2.0](https://github.com/Bluscream/openrgb-hass-plugin/releases/tag/cpp-v0.2.0) (branch `cpp`).
+
 Makes every [Home Assistant](https://www.home-assistant.io/) light an [OpenRGB](https://openrgb.org/) device.
 Colour them from OpenRGB, save them in profiles, or drive them with the
 [Effects plugin](https://gitlab.com/OpenRGBDevelopers/OpenRGBEffectsPlugin), together with your PC hardware.
