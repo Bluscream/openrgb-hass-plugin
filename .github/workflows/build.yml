@@ -1,0 +1,56 @@
+name: Build
+
+on:
+  workflow_dispatch:
+  # Disabled: workflows do not run under this account; uncomment if you fork this repository.
+  # push:
+  #   branches: [main]
+  # pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          modules: qtwebsockets
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Configure, build, test
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item build/OpenRGBHassPlugin.dll, "$env:QT_ROOT_DIR/bin/Qt6WebSockets.dll" dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenRGBHassPlugin-windows-x64
+          path: dist/
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          modules: qtwebsockets
+      - name: Configure, build, test
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenRGBHassPlugin-linux-x64
+          path: build/libOpenRGBHassPlugin.so

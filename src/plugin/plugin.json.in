@@ -1,0 +1,8 @@
+{
+    "OpenRGBPluginAPIVersion": 5,
+    "Id": "org.bluscream.openrgb-hass-plugin",
+    "Name": "Home Assistant",
+    "VersionStr": "@PROJECT_VERSION@",
+    "Commit": "@HASS_GIT_COMMIT@",
+    "Url": "https://github.com/Bluscream/openrgb-hass-plugin"
+}
